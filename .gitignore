@@ -1,0 +1,22 @@
+# 忽略本地构建产物与第三方组件
+
+# ESP-IDF 生成物
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+*.bin
+*.elf
+*.map
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 本地放入的第三方组件（语音版才需要，见 README「已知限制」）
+components/

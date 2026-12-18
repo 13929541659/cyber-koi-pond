@@ -1,0 +1,133 @@
+# 赛博鱼缸 · Cyber Koi Pond
+
+把一块 2.8 寸触摸屏变成一缸**俯视的古法锦鲤池塘**：青蓝水面上浮着荷叶与荷花，两三条红白/黄金锦鲤绕着缸底游动。手指一点屏幕撒下鱼食，鱼会从不同方向挤过来，靠近时张嘴、把鱼食吸进嘴里、吞下后原地悬停一会儿；抢输了的那条会甩头躲开。
+
+固件跑在 **LCDWIKI ES3C28P**（ESP32-S3 / 2.8" 240×320 ILI9341V / FT6336G 电容触摸 / 16MB Flash / 8MB PSRAM）上，基于 **ESP-IDF 6.1**，不依赖 Arduino 核心。
+
+本项目是 [Sparkadium/Digital-Aquarium](https://github.com/Sparkadium/Digital-Aquarium)（Glowtank，Waveshare ESP32-C6-LCD-1.47 / Arduino）的 **ESP-IDF 移植 + 新场景**。上游的水族箱渲染管线（鱼群 AI、光照、焦散、水草、深海鲜鱼、宝可梦）被完整保留，本移植在其之上做了三件事：
+
+1. **新增俯视锦鲤池塘场景（KOI POND），并设为默认场景**——完全手写的矢量锦鲤、荷叶荷花、涟漪与喂食行为；
+2. **把整机搬到 ES3C28P**：自建 `esp_lcd` 兼容层、FT6336G 触摸驱动、横屏布局、双缓冲 + 副核 SPI DMA 推屏；
+3. **触摸交互**：点按撒食、长按沉底藻片、超长按换场景、双击调背光。
+
+![ES3C28P 实机](images/board.jpg)
+
+## 快速开始
+
+```bash
+# ESP-IDF 6.1，目标 esp32s3
+idf.py set-target esp32s3
+idf.py build
+idf.py -p COM4 flash monitor
+```
+
+`SDKCONFIG_DEFAULTS` 已写在 `sdkconfig.defaults` 里（16MB Flash、8MB Octal PSRAM 80MHz、CPU 240MHz、主任务栈 8KB、性能优化）。首次构建会自动生成 `sdkconfig`，**不要把它提交进仓库**。
+
+烧录（可选：合成单个镜像，方便分发）
+
+```bash
+esptool --chip esp32s3 merge-bin -o glowtank.bin \
+  --flash-mode dio --flash-freq 80m --flash-size 16MB \
+  0x0 build/bootloader/bootloader.bin \
+  0x8000 build/partition_table/partition-table.bin \
+  0x10000 build/glowtank.bin
+esptool --chip esp32s3 -p COM4 -b 460800 write-flash 0x0 glowtank.bin
+```
+
+更细的构建说明、踩坑记录见 [docs/BUILD.md](docs/BUILD.md)，硬件与引脚见 [docs/HARDWARE.md](docs/HARDWARE.md)。
+
+## 操作
+
+| 操作 | 行为 |
+| --- | --- |
+| 点一下屏幕 | 在手指附近撒 5 颗鱼食，锦鲤上浮抢食 |
+| 按住 0.55 s | 丢一片沉底藻片 |
+| 按住 2 s 后松开 | 切换下一个场景 |
+| 连续点两下 | 背光两档切换（255 / 45） |
+| BOOT 键 | 与触摸等价（点按也走"双击"判定） |
+
+触摸采用"单击延迟 380 ms"策略：只有 380 ms 内没有第二下，才真正撒食。这样双击调亮度不会误撒一把鱼食。
+
+## 场景
+
+| # | 主题 | 内容 |
+| --- | --- | --- |
+| 0 | **KOI POND**（默认） | 俯视陶缸：红白 / 山吹黄金 / 昭和三色锦鲤，荷叶荷花，水面焦散、涟漪、吃食争抢 |
+| 1 | REALISTIC | 上游写实水族箱：霓虹灯鱼群、鼠鱼、水草、气泡 |
+| 2 | FANTASY | 幻想生物：棱镜鱼、缎带鳗、玫瑰水母 |
+| 3 | COMB JELLIES | 深海栉水母，八列梳板跑彩虹光 |
+| 4 | ABYSS | 深海：灯笼鱼、斧头鱼、宽咽鱼、鮟鱇，450 点浮游生物 |
+| 5 | POKEMON | 投影几何画的宝可梦 |
+
+场景编号即 `TankTheme` 枚举顺序，`KOI POND = 0`，开机默认进入，选择结果存 NVS（键 `theme2`）。
+
+## 性能
+
+320×240、双帧缓冲、SPI 实际跑 40 MHz：
+
+```
+fps 17.1 | ms: sim 0.3  base 9.0  mid 0.0  glow 48.7  blm 0.0  front 0.0  post 0.0  in 2.0
+KOI POND | landscape 320x240 | 3 creatures | worst 60.1 ms | heap 8058531
+PONDPROF caus 12244 koi 30604 pads 6406 rip 1717 tot 50971 (us/frame)
+```
+
+- 2 条鱼约 18.7 fps，3 条约 16.5 fps；
+- 开销几乎全在 `glow`（锦鲤与荷叶的半透明混合），焦散与烘焙底图走查表与缓存；
+- `PONDPROF` 每 60 帧打印一次分阶段耗时，改池塘代码时先看它。
+
+## 锦鲤是怎么画出来的
+
+这一段是这个仓库里唯一"踩过血"的部分，改之前值得读一遍（更细的参数与调参方法见 [docs/KOI_ART.md](docs/KOI_ART.md)）。
+
+- **体宽表必须用 Q8 缩放存储**。`koiProfile()` 在鳃盖后峰值 1.02，早期直接存 `uint8_t(系数 × 255)`，`1.02 × 255 = 260` 溢出回绕成 `4`，于是每条鱼每一帧在鳃后都出现一条 2 像素宽的水色空带——看起来就是"鱼头和鱼身断开"。现在表按 200 缩放存储（`pf * 200`，峰值 204 仍在字节内），读取端 `hw = Wd * (...) / 200`。
+- **尾扇跟身体走同一个节奏**。尾叶的摆角基线不能只取尾柄末两点（那样一拍就整片掰过去），要用 `0.55 * atan((bend[24]-bend[16]) / (L*0.333))` 这样的长基线；两叶摆幅与相位都比尾柄延后一点，才有"悠扬"的拖尾感。
+- **尾鳍不写死白色**。取尾柄处的斑纹概率 `koiPatch[kind][31][8]` 得到尾根色，软膜向暖白混 72%、鳍条向暖白混 16%，沿尾长 `rq = 0.22 + 0.78u` 渐白，尖端再降透明度——末端才"泛白且略透明"。
+- **性能红线**：`tank.h` 里的 `blendPx` 与 `hh` 必须保持 `static inline __attribute__((always_inline))`。代码体积一变，编译器就可能不再内联，锦鲤阶段会从 18 ms 跳到 28 ms。
+- **共享内存**：四个场景共用一块 `union CreatureStorage`，`PondState` 必须不超过 `CommunityState`，有 `static_assert` 兜着；加字段前先确认余量。
+
+### 吃食与争抢状态机
+
+```
+每颗鱼食 → 最近的鱼 = owner
+owner：直奔 → d<13 减速 → d<12 张嘴 → d<6 吸食 110ms → 吞下
+                                    ↓
+              硬涟漪 2.0 + 张嘴定格 + 悬停 240~600ms + 前窜 burst
+非 owner：从侧翼（±10px 切向偏移）绕进去，鱼与鱼之间 14px 横向避让
+落败者：以 ±1.0 的 veer 甩头躲开，0.64s 内平滑衰减
+```
+
+## 目录结构
+
+```
+cyber-koi-pond/
+├── CMakeLists.txt
+├── partitions.csv
+├── sdkconfig.defaults
+├── main/
+│   ├── main.cpp            # setup/loop、触摸与按键手势、双缓冲推屏
+│   ├── tank.h              # 上游渲染管线 + 场景派发 + 性能关键内联
+│   ├── pond.h              # ★ 俯视锦鲤池塘全部实现
+│   ├── pond_types.h        # 池塘状态（鱼/鱼食/涟漪/荷叶）
+│   ├── abyss.h, abyss_kernels.h, pokemon.h, pokemon_types.h, crab.h
+│   ├── tank_layout.h       # 横竖屏布局常量
+│   ├── gfx_compat.h        # Arduino_GFX → esp_lcd 兼容层
+│   ├── arduino_compat.h    # millis/delay/pinMode/Preferences 等薄封装
+│   ├── board_config.h      # ES3C28P 引脚
+│   ├── touch_ft6336.cpp/.h # FT6336G 触摸
+│   └── cn_font.h           # 中文字库（语音版使用，默认编译不启用）
+├── docs/{BUILD,HARDWARE,KOI_ART}.md
+├── images/
+└── tools/koi_art_preview.py  # 锦鲤美术离线预览器（与固件同参数）
+```
+
+## 已知限制
+
+- 帧率 16–19 fps，不是 60 fps：屏幕 SPI + PSRAM 带宽是瓶颈，而非 CPU。想更快只能降分辨率或改为局部刷新。
+- 池塘场景为横屏专用（`GT_LANDSCAPE 1`）。上游的竖屏/旋转逻辑在这个移植里没有验证过，已移除。
+- 语音/联网分支（`GLOW_XZ 1`，包含 `audio_link.h`、`net_link.h`、`ws_link.h`、`voice_ui.h`）保留在源码里但默认关闭；开启需要自行放入 `esp_codec_dev`、`esp_audio_codec` 两个组件并把它们加回 `main/CMakeLists.txt` 的 `REQUIRES`。
+
+## 致谢与协议
+
+- 上游：[Sparkadium/Digital-Aquarium](https://github.com/Sparkadium/Digital-Aquarium)（Glowtank，GPL-3.0）。本仓库是其衍生作品，同样以 **GPL-3.0** 发布，详见 [LICENSE](LICENSE)。
+- 开发过程中用于比对的实景与参考图均为公开素材，仅作美术参考，未随仓库分发。
+- 屏幕/触摸/音频初始化参考了 LCDWIKI 官方例程与 Espressif `esp_lcd` 示例。

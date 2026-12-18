@@ -10,13 +10,21 @@
 2. **把整机搬到 ES3C28P**：自建 `esp_lcd` 兼容层、FT6336G 触摸驱动、横屏布局、双缓冲 + 副核 SPI DMA 推屏；
 3. **触摸交互**：点按撒食、长按沉底藻片、超长按换场景、双击调背光。
 
-![俯视锦鲤池塘 · 场景渲染](images/preview.png)
+![俯视锦鲤池塘 · 动态预览](images/preview.gif)
 
-<sub>上图由 `tools/pond_scene_render.py` 按固件绘制代码 1:1 重跑得到（2× 超采样，非屏摄），画面内容与屏上一致。</sub>
+<sub>动态预览：`tools/pond_scene_render.py` 把 `main/pond.h` 的绘制代码 1:1 移植成 Python 后逐帧重跑（2× 超采样、10 fps、6 s 无缝循环），锦鲤游动与摆尾、口部开合、焦散漂移、涟漪与荷叶抖动全部走固件同一套算法，非屏摄。</sub>
 
-![ES3C28P 实机](images/board.jpg)
+![俯视锦鲤池塘 · 单帧](images/preview.png)
 
-<sub>实机屏摄：320×240 横屏，双缓冲 + 副核推屏，约 18 fps。</sub>
+<sub>同算法单帧渲染 640×480（2× 超采样），用于看清锦鲤斑纹、荷叶缺刻与叶脉细节。</sub>
+
+![ES3C28P 实机](images/board.png)
+
+<sub>实机：LCDWIKI ES3C28P（ESP32-S3 / 2.8" 240×320 IPS ILI9341V + FT6336G 触摸），横屏、双缓冲 + 副核 SPI DMA 推屏，约 18 fps。屏摄已做梯形校正、去摩尔纹与去反光处理。</sub>
+
+![屏面 1:1](images/board-screen.png)
+
+<sub>屏面校正后裁切（1280×960，由原生 320×240 放大 4×），对应屏上实际像素布局。</sub>
 
 ## 快速开始
 
@@ -123,7 +131,10 @@ cyber-koi-pond/
 │   └── cn_font.h           # 中文字库（语音版使用，默认编译不启用）
 ├── docs/{BUILD,HARDWARE,KOI_ART}.md
 ├── images/
-└── tools/koi_art_preview.py  # 锦鲤美术离线预览器（与固件同参数）
+└── tools/
+    ├── pond_scene_render.py   # 池塘场景离线渲染器（1:1 移植 pond.h 的绘制代码）
+    ├── pond_anim.py           # 由上面的渲染器逐帧出图，再合成 preview.gif
+    └── koi_art_preview.py     # 锦鲤美术离线预览器（与固件同参数）
 ```
 
 ## 已知限制

@@ -1,5 +1,13 @@
 # 赛博鱼缸 · Cyber Koi Pond
 
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![ESP-IDF](https://img.shields.io/badge/ESP--IDF-6.1-red.svg)](https://docs.espressif.com/projects/esp-idf/)
+[![MCU](https://img.shields.io/badge/MCU-ESP32--S3-orange.svg)](https://www.espressif.com/en/products/socs/esp32-s3)
+[![Release](https://img.shields.io/github/v/release/13929541659/cyber-koi-pond?color=brightgreen)](https://github.com/13929541659/cyber-koi-pond/releases)
+[![Stars](https://img.shields.io/github/stars/13929541659/cyber-koi-pond?style=social)](https://github.com/13929541659/cyber-koi-pond/stargazers)
+
+**中文** | [English](README_EN.md)
+
 把一块 2.8 寸触摸屏变成一缸**俯视的古法锦鲤池塘**：青蓝水面上浮着荷叶与荷花，两三条红白/黄金锦鲤绕着缸底游动。手指一点屏幕撒下鱼食，鱼会从不同方向挤过来，靠近时张嘴、把鱼食吸进嘴里、吞下后原地悬停一会儿；抢输了的那条会甩头躲开。
 
 固件跑在 **LCDWIKI ES3C28P**（ESP32-S3 / 2.8" 240×320 ILI9341V / FT6336G 电容触摸 / 16MB Flash / 8MB PSRAM）上，基于 **ESP-IDF 6.1**，不依赖 Arduino 核心。
@@ -25,6 +33,10 @@
 ![屏面 1:1](images/board-screen.png)
 
 <sub>屏面校正后裁切（1280×960，由原生 320×240 放大 4×），对应屏上实际像素布局。</sub>
+
+![桌面上的一缸鱼](images/in-use.jpg)
+
+<sub>桌面实拍：亚克力夹层外壳 + 铜柱，接上 Type-C 就是一缸鱼，不换水、不喂食、不会死。屏内为实时演算画面，非视频循环。</sub>
 
 ## 快速开始
 

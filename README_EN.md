@@ -38,14 +38,7 @@ A fork-of-a-port: [Sparkadium/Digital-Aquarium](https://github.com/Sparkadium/Di
 
 ![A bowl of fish on the desk](images/in-use.jpg)
 
-<sub>Desk shot: acrylic sandwich shell on brass standoffs, one Type-C cable. No water changes, no feeding, nothing dies. What you see on screen is computed live.</sub>
-
-<p align="center">
-<img src="images/board.png" width="48%" alt="ES3C28P board">
-<img src="images/board-screen.png" width="48%" alt="screen 1:1">
-</p>
-
-<sub>Left: LCDWIKI ES3C28P (ESP32-S3 / 2.8" 240×320 IPS ILI9341V + FT6336G touch), landscape, double buffered with SPI DMA on the second core, ~18 fps. Right: screen crop at 1:1 (native 320×240 upscaled 4×) showing the actual pixel layout.</sub>
+<sub>Desk shot: LCDWIKI ES3C28P (ESP32-S3 / 2.8" 240×320 IPS ILI9341V + FT6336G touch) sandwiched in acrylic on 4 M3 standoffs, one USB-C cable. No water changes, no feeding, nothing dies. What you see on screen is computed live at ~18 fps.</sub>
 
 ## Bill of materials
 

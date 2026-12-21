@@ -38,14 +38,7 @@ esptool --chip esp32s3 -p COM4 -b 460800 write-flash 0x0 koi-pond_v20.bin
 
 ![桌面上的一缸鱼](images/in-use.jpg)
 
-<sub>桌面实拍：亚克力夹层外壳 + 铜柱，插上 Type-C 就是一缸鱼。不换水、不喂食、不会死。屏内是实时演算画面。</sub>
-
-<p align="center">
-<img src="images/board.png" width="48%" alt="ES3C28P 实机">
-<img src="images/board-screen.png" width="48%" alt="屏面 1:1">
-</p>
-
-<sub>左：LCDWIKI ES3C28P（ESP32-S3 / 2.8" 240×320 IPS ILI9341V + FT6336G 触摸），横屏、双缓冲 + 副核 SPI DMA，约 18 fps，屏摄已做梯形校正与去摩尔纹。右：屏面 1:1 裁切（原生 320×240 放大 4×），可对照真实像素布局。</sub>
+<sub>桌面实拍：LCDWIKI ES3C28P（ESP32-S3 / 2.8" 240×320 IPS ILI9341V + FT6336G 触摸）夹在亚克力壳里，4 根 M3 铜柱撑开，插上 Type-C 就是一缸鱼。不换水、不喂食、不会死。屏内是实时演算画面，约 18 fps。</sub>
 
 ## 材料清单
 
